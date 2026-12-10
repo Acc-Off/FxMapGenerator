@@ -297,8 +297,9 @@ What to do for each reason the screen gives:
   server's `resources` (a category folder such as `resources/[fxmapgen]/` is fine).
 - **The server refused the command**, **The server said nothing**: you may not send server commands. Write
   `ensure fxmapgen-capture` into `server.cfg` and restart the server.
-- **Another version**: after updating the app, the resource has to be the same version. Put it on the server again
-  with **Resource for the server**.
+- **Another version**: when the resource that comes with the app has a new version, the server needs that version (the
+  resource's version is raised only when the resource changes). Put it on the server again with **Resource for the
+  server**.
 
 **Show the console's output** shows what the game's console answered.
 

@@ -1837,7 +1837,9 @@ Bottom first (`MapLayer`). A layer the map has nothing for is not written.
   - The water's steps are also drawn on a picture that starts opaque.
     That picture's opacity less the water's is the part of the ground the water leaves.
   - The ground's opacity = that part ÷ (1 − the water layer's opacity): the value that gives the map's pixel under the water layer.
-  - Under opaque water the ground stays.
+  - In a style with see-through water the ground is cut under its opaque water too, where the water covers a pixel whole.
+    With the water layer hidden, nothing is left where water was.
+  - In a style whose water is all opaque the ground is not cut.
 - The layers put over each other bottom first are the picture `DrawArea` draws. They differ by the rounding of 8 bits, 3 to 4 steps at most where the shading acts.
 
 **Making the layers small** (`LayeredBlock.Shrink`)
@@ -1845,7 +1847,7 @@ Bottom first (`MapLayer`). A layer the map has nothing for is not written.
 Layers made small one by one and put together are not the tiles.
 
 - A tile is the whole picture put together first and made small then. Making a picture smaller strengthens the contrast along the edges of shapes a little.
-- At a shore of see-through water, ground and water made small apart leave the pixel between them more see-through than the tile.
+- At a shore of water that cuts the ground, ground and water made small apart leave the pixel between them more see-through than the tile.
 
 So the small layers are found backwards, from pictures made small.
 
@@ -1866,7 +1868,7 @@ Each layer is found as follows.
   - Inside a shape it keeps the paint's colour.
   - Along a shape's edge it carries the contrast that making a picture smaller adds.
 - Its opacity moves only where the picture needs it.
-  - Over a see-through picture it becomes what gives the opacity of the picture "up to here". A shore of see-through water is such a place.
+  - Over a see-through picture it becomes what gives the opacity of the picture "up to here". A shore of water that cuts the ground is such a place.
   - Where colours between 0 and 1 cannot give the picture "up to here", the opacity goes up.
     A layer moves a pixel only as far as it is opaque.
 - Where the layer made small alone has nothing, it gets a pixel only when both of these hold.
@@ -1889,6 +1891,7 @@ How close it gets is the three values of `LayeredBlock.Slack`.
 What stays between the layers put together and the tiles is the following.
 
 - The difference that may stay, above.
+  At a shore of opaque water that cuts the ground the tile is opaque, and the layers put together are see-through there by that difference (3 to 4 steps at most).
 - The places that would take a pixel more opaque than the limit.
 - What the layers and the picture are apart at z8.
 - The pixels just outside an opaque shape over see-through water.
@@ -2256,8 +2259,13 @@ Running the tests:
 - `dotnet test` runs it too when Lua 5.4 is on the PATH (or `FXMAPGEN_LUA` names it).
   It then reads the capture and the scans it emits (`--emit <folder>`)
   with the program's capture and scan readers.
-- The version in `fxmanifest.lua` must be the `<Version>` of `Directory.Build.props`
-  (a test checks).
+- The version in `fxmanifest.lua` is the resource's own.
+  It is apart from the executable's, and raised only when the resource's code (`.lua`) changes.
+  - The executable needs the version of the resource inside it.
+    So a release of the executable alone does not make server owners put the resource there again.
+  - A test holds a value computed from the code for each version.
+    It fails when the code changed under the same version.
+  - A change of the READMEs alone does not raise it.
 - CI runs the syntax check and the tests on Ubuntu with Lua 5.4.
 - A release attaches the executables and `SHA256SUMS.txt` only
   (the resource is inside the executables).
@@ -2308,6 +2316,12 @@ and FiveM's window.
   (drawing area, full content).
 - It works behind other windows and does not take the focus.
 - A window moved off the screen is not composed and comes out black.
+- Both the size and the picture are read in real pixels whatever the display scale is.
+  The thread is made per-monitor DPI aware (v2) while it reads them.
+  - The exe declares no DPI awareness.
+    Without that, Windows gives it the sizes divided by the scale (at 125 %, 1920 x 1080 reads 1536 x 864).
+  - PrintWindow then draws the real pixels into a picture of that size, and only its top left part is left.
+  - Measured on a 1920 x 1080 screen at 125 %.
 
 ### Frame checks
 
@@ -2330,7 +2344,7 @@ The sides of the frame (FiveM's own watermark, for example) never reach the map.
 **Before the blocks**
 
 - The connection.
-- hello: the protocol, the same version as the program, the server side's answer,
+- hello: the protocol, the same version as the resource inside the program, the server side's answer,
   the permission, other players.
 - A 1920 x 1080 drawing area.
 - The resources to stop: the project's list, else its preset's.
@@ -2561,10 +2575,10 @@ That is: no map takes them, or every block of the range has them.
   So a mark says the capture resource is there.
 - The mark is set in these cases.
   - When the screen wrote the resource (`saved`).
-  - When it answered with the executable's version: while starting it,
+  - When it answered with the version of the resource inside the executable: while starting it,
     in the pre-check, or at the start of a capture and scan (`answered`).
   - By the user (`user`).
-- A mark of another version counts as none.
+- A mark of another version than the resource inside the executable counts as none.
 - The `capture` prerequisite (while a capture and scan is left) reads it.
 
 ### Measuring the settle wait
@@ -2596,6 +2610,11 @@ Distant detail fading in, textures sharpening.
   and the change of only those values.
   - The values: quality levels, extended distance scaling,
     high-detail streaming while flying, a 1920 x 1080 window, VSync on, ...
+  - Windowed borderless (`Windowed` 2) is no difference either, and a change keeps it.
+    On a 1920 x 1080 screen, a window's title bar and frame make its drawing area smaller.
+    Measured, it was 1904 x 1042.
+    Only borderless gives 1920 x 1080.
+    Fullscreen (0) is a difference.
   - With VSync the game draws at the screen's rate and leaves the GPU room.
     So its frame rate does not change when other programs use the GPU,
     and the measured settle wait holds.
@@ -2631,6 +2650,9 @@ and draws the made-up world with the beacon in its window.
   The CLI `build` tests pass `--no-game`.
 - The window capture test shows a small window
   in the top left corner of the screen for a moment.
+  - That window is made DPI aware, as the game's window is.
+    It is read from a thread that is not DPI aware (as in the exe).
+  - On a PC whose display scale is not 100 %, the test also shows that real pixels are read.
 
 ### Playing back a capture
 

@@ -1,5 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using FxMapGenerator.Core.Capture;
 using FxMapGenerator.Core.Satellite;
 using FxMapGenerator.Core.Tests.Capture;
@@ -8,18 +9,48 @@ using FxMapGenerator.Core.World;
 namespace FxMapGenerator.Core.Tests.Resource;
 
 /// <summary>
-/// The FiveM resource (resource/fxmapgen-capture) against this program: the same version, and the lines it prints are the
-/// lines the capture readers take. The resource's own tests run in a fake game under Lua 5.4 (tests/resource).
+/// The FiveM resource (resource/fxmapgen-capture) against this program: its version is raised when its code changes, and
+/// the lines it prints are the lines the capture readers take. The resource's own tests run in a fake game under Lua 5.4
+/// (tests/resource).
 /// </summary>
 [Collection(nameof(ChildProcesses))]
 public sealed class CaptureResourceTests
 {
-    [Fact]
-    public void ManifestVersionIsTheProgramVersion()
+    /// <summary>
+    /// The code of each version of the resource (its .lua files, fxmanifest.lua among them): SHA-256 over the files'
+    /// paths and their text with LF line ends, the files in the order of their paths. The program needs the resource of
+    /// the version inside it, and that version is raised only when the resource's code changes, so that a release of the
+    /// program alone does not make server owners put the resource on the server again.
+    /// </summary>
+    static readonly Dictionary<string, string> CodeOfVersion = new()
     {
-        var version = XDocument.Load(RepoFiles.Path("Directory.Build.props")).Descendants("Version").Single().Value;
-        var manifest = File.ReadAllText(RepoFiles.Path("resource", "fxmapgen-capture", "fxmanifest.lua"));
-        Assert.Matches(new Regex("(?m)^version '" + Regex.Escape(version) + "'\r?$"), manifest);
+        ["0.1.0"] = "537a92467a4a5fb49859ecc9cdca71536b1cad5e1c93152c85433d5993fd12fb",
+    };
+
+    [Fact]
+    public void TheVersionIsRaisedWhenTheCodeChanges()
+    {
+        var folder = RepoFiles.Path("resource", "fxmapgen-capture");
+        var manifest = File.ReadAllText(Path.Combine(folder, "fxmanifest.lua"));
+        var version = Regex.Match(manifest, "(?m)^version '([^']+)'\r?$").Groups[1].Value;
+        var code = CodeOf(folder);
+        Assert.True(CodeOfVersion.TryGetValue(version, out var recorded) && recorded == code,
+            $"the code of the capture resource is not the one recorded for version {version}: raise the version in " +
+            $"fxmanifest.lua and record \"{code}\" for it in {nameof(CodeOfVersion)} (a README alone needs neither)");
+    }
+
+    static string CodeOf(string folder)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var files = Directory.EnumerateFiles(folder, "*.lua", SearchOption.AllDirectories)
+            .Select(f => (Path: Path.GetRelativePath(folder, f).Replace('\\', '/'), Full: f))
+            .OrderBy(f => f.Path, StringComparer.Ordinal);
+        foreach (var (path, full) in files)
+        {
+            hash.AppendData(Encoding.UTF8.GetBytes(path + "\n"));
+            hash.AppendData(Encoding.UTF8.GetBytes(File.ReadAllText(full).Replace("\r\n", "\n") + "\n"));
+        }
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
     [SkippableFact]

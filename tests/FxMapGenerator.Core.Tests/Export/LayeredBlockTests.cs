@@ -104,6 +104,38 @@ public sealed class LayeredBlockTests
     [Theory]
     [InlineData(7)]
     [InlineData(6)]
+    public void TheShoreOfOpaqueWaterIsTheTileToTheSlack(int zoom)
+    {
+        // the bundled style as it is: the shallowest band of the sea is opaque, and the ground is cut under it (a shallow river)
+        var st = MapStyle.Builtin("postalcodemap");
+        string sea = CellLayers.Sets.Sea(st);
+        var river = Square(-4090.3, 8350.2, -4070.7, 8250.4);
+        var layers = new List<CellLayer>
+        {
+            new("ground", "grass", CellLayers.Sets.Ground(st), 77000, [new Ring(79000, Square(-4140, 8400, -3858.75, 8118.75)), new Ring(2000, river)], null),
+            new("water", "water", null, 2000, [new Ring(2000, river)], null),
+            new("sea", "sand", sea, 2000, [new Ring(2000, river)], null) { Band = 0 },
+        };
+        using var painter = new CellPainter(new CellDrawInput { Info = OneBlock(), Layers = layers, Style = st, Shade = Slope(st.Shade!.Strength), Roads = OneRoad() });
+        int side = EditableChoice.BlockPx(zoom), f = Px / side;
+        var tile = EditableLayersStage.Shrink(painter.DrawBlock(0, 0), zoom)!;
+        var parts = painter.DrawLayers(0, 0, Px, Px, out var shaded);
+        var small = LayeredBlock.Shrink(parts, shaded, zoom);
+        // in the river the small ground has nothing and the small water is whole
+        int at = At(-4080, 8300), inside = (at / 4 / Px / f * side + at / 4 % Px / f) * 4;
+        Assert.Equal((0, 255), (small[(int)MapLayer.Ground]![inside + 3], small[(int)MapLayer.Water]![inside + 3]));
+        // the tile is opaque; along the river's edge, where the ground is cut, the layers put together are short of it
+        // by the slack and the rounding at most (3 steps of opacity at zoom 6, 4 at zoom 7)
+        int slack = (int)LayeredBlock.Slack.Default.Beside;
+        var together = Compose(small, side, side);
+        Assert.All(Enumerable.Range(0, side * side), i => Assert.Equal(255, tile[i * 4 + 3]));
+        Assert.Contains(Enumerable.Range(0, side * side), i => together[i * 4 + 3] < 255);
+        Assert.InRange(Apart(together, tile), 0, slack + 3);
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(6)]
     public void ALayerKeepsItsShapes(int zoom)
     {
         using var painter = Scene(out var st);

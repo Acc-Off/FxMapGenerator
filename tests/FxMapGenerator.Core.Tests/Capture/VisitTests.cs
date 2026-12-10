@@ -69,7 +69,7 @@ public sealed class VisitTests
         Assert.Equal((4, 4), (end.Stages[0].Total, end.Stages[0].Done));
 
         var folder = Folder(visited);
-        // the resource answered with this program's version: the mark that it is on the server
+        // the resource answered with the version this program needs: the mark that it is on the server
         var placed = ResourcePlacement.Read(folder);
         Assert.Equal(("0.1.0", ResourcePlacement.Answered), (placed?.Version, placed?.How));
         var state = StateStore.Open(folder);
@@ -310,7 +310,7 @@ public sealed class VisitTests
     }
 
     [Theory]
-    [InlineData("version", "the resource on the server is version 0.0.9, this program 0.1.0")]
+    [InlineData("version", "the resource on the server is version 0.0.9, this program needs 0.1.0")]
     [InlineData("server", "the resource's server side did not answer")]
     [InlineData("ace", "this player may not clear the world")]
     [InlineData("players", "3 players are on the server")]

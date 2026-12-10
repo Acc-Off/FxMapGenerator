@@ -28,7 +28,7 @@ public sealed class DefaultBuildStages(IGameAccess game, AppOptions app, Setting
     {
         var o = options.GameFiles is null ? options with { GameFiles = GameFilesDefaults.Of(app, settings.Current) } : options;
         return BuildStages.For(project, state, o.Game is null
-            ? o with { Game = game, Visit = o.Visit ?? new VisitStage.Options { ResourceVersion = AppVersion.Value } }
+            ? o with { Game = game, Visit = o.Visit ?? new VisitStage.Options { ResourceVersion = CaptureResource.Version } }
             : o);
     }
 }

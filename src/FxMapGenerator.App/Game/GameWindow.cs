@@ -8,7 +8,8 @@ namespace FxMapGenerator.App.Game;
 
 /// <summary>
 /// The FiveM game window (of the process <c>FiveM_…GTAProcess</c>): the size of its drawing area, and that area taken
-/// with PrintWindow, which works while other windows cover it and does not take the focus.
+/// with PrintWindow, which works while other windows cover it and does not take the focus. Both are read in real pixels
+/// whatever the display scale is (see <see cref="InRealPixels"/>).
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed partial class GameWindow : IGameWindow
@@ -16,6 +17,7 @@ public sealed partial class GameWindow : IGameWindow
     public static readonly GameWindow Instance = new();
 
     const uint PwClientOnly = 1, PwRenderFullContent = 2;
+    static readonly IntPtr PerMonitorAwareV2 = -4; // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
 
     [GeneratedRegex(@"^FiveM_.*GTAProcess$", RegexOptions.IgnoreCase)]
     private static partial Regex GameProcess();
@@ -47,10 +49,26 @@ public sealed partial class GameWindow : IGameWindow
         return hwnd == IntPtr.Zero ? null : CaptureWindow(hwnd);
     }
 
-    public static (int Width, int Height)? ClientSizeOf(IntPtr hwnd) => GetClientRect(hwnd, out var r) ? (r.Right - r.Left, r.Bottom - r.Top) : null;
+    public static (int Width, int Height)? ClientSizeOf(IntPtr hwnd) =>
+        InRealPixels(() => GetClientRect(hwnd, out var r) ? ((int, int)?)(r.Right - r.Left, r.Bottom - r.Top) : null);
 
     /// <summary>The drawing area of a window as RGBA; null when it cannot be taken. The full content is asked for, as DirectX windows need.</summary>
-    public static Frame? CaptureWindow(IntPtr hwnd)
+    public static Frame? CaptureWindow(IntPtr hwnd) => InRealPixels(() => CaptureClient(hwnd));
+
+    /// <summary>
+    /// Runs <paramref name="read"/> with the calling thread per-monitor DPI aware, then gives the thread its awareness back.
+    /// The program declares no DPI awareness, and Windows gives such a program the sizes of a DPI aware window (the game's)
+    /// divided by the display scale: at 125 % a 1920 x 1080 drawing area reads 1536 x 864, and PrintWindow, drawing the
+    /// real pixels into a bitmap of that size, leaves only its top left part. Measured on a 1920 x 1080 screen at 125 %.
+    /// </summary>
+    static T InRealPixels<T>(Func<T> read)
+    {
+        var old = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        try { return read(); }
+        finally { if (old != IntPtr.Zero) SetThreadDpiAwarenessContext(old); }
+    }
+
+    static Frame? CaptureClient(IntPtr hwnd)
     {
         if (ClientSizeOf(hwnd) is not { } size || size.Width <= 0 || size.Height <= 0) return null;
         var (w, h) = size;
@@ -96,6 +114,7 @@ public sealed partial class GameWindow : IGameWindow
 
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
     [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
     [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr hdc);

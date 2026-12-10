@@ -92,6 +92,7 @@ public sealed class Precheck(IGameAccess game, Precheck.Options? options = null)
 {
     public sealed record Options
     {
+        /// <summary>The version of the resource inside the exe (see <see cref="VisitStage.Options.ResourceVersion"/>); null: any.</summary>
         public string? ResourceVersion { get; init; }
         /// <summary>A block of open sea for the test shot (the north-west corner of the map).</summary>
         public BlockId TestBlock { get; init; } = new(0, 0);
@@ -155,7 +156,7 @@ public sealed class Precheck(IGameAccess game, Precheck.Options? options = null)
                 var size = game.Window.ClientSize();
                 windowOk = size == (_o.FrameWidth, _o.FrameHeight);
                 items.Add(new PrecheckItem("window", windowOk, size is { } s ? Values(("width", s.Width.ToString(CultureInfo.InvariantCulture)), ("height", s.Height.ToString(CultureInfo.InvariantCulture))) : Values(),
-                    size is null ? "the game window was not found" : windowOk ? "" : $"the game window's drawing area is {size.Value.Width} x {size.Value.Height}; the shots need {_o.FrameWidth} x {_o.FrameHeight} in a window",
+                    size is null ? "the game window was not found" : windowOk ? "" : $"the game window's drawing area is {size.Value.Width} x {size.Value.Height}; the shots need {_o.FrameWidth} x {_o.FrameHeight} in a window (borderless on a screen of that size)",
                     Codes(size is null ? "noWindow" : windowOk ? null : "windowSize")));
             }
             else items.Add(NotNeeded("window"));

@@ -47,7 +47,10 @@ public sealed class VisitStage(IGameAccess game, VisitStage.Options? options = n
         public double HmapStep { get; init; } = 1.0;
         /// <summary>Tries of a block after the first.</summary>
         public int Retries { get; init; } = 2;
-        /// <summary>The resource version that goes with this program (hello must say it); null: any.</summary>
+        /// <summary>
+        /// The resource version that goes with this program (hello must say it): the version of the resource inside the
+        /// exe, which is raised only when the resource changes, not with every version of the program. Null: any.
+        /// </summary>
         public string? ResourceVersion { get; init; }
         public int FrameWidth { get; init; } = 1920;
         public int FrameHeight { get; init; } = 1080;
@@ -154,7 +157,7 @@ public sealed class VisitStage(IGameAccess game, VisitStage.Options? options = n
         {
             var size = game.Window.ClientSize() ?? throw new InvalidOperationException("the game window was not found");
             if (size != (_o.FrameWidth, _o.FrameHeight))
-                throw new InvalidOperationException($"the game window's drawing area is {size.Width} x {size.Height}; the shots need {_o.FrameWidth} x {_o.FrameHeight} in a window");
+                throw new InvalidOperationException($"the game window's drawing area is {size.Width} x {size.Height}; the shots need {_o.FrameWidth} x {_o.FrameHeight} in a window (borderless on a screen of that size)");
         }
         var (wait, from) = new SettleStore(ctx.Folder).Wait();
         _quietMs = wait;
@@ -192,7 +195,7 @@ public sealed class VisitStage(IGameAccess game, VisitStage.Options? options = n
         if (hello.Proto != GameLink.Protocol)
             return $"the resource speaks protocol {hello.Proto}, this program {GameLink.Protocol}: install the fxmapgen-capture that came with this program";
         if (version is not null && hello.Version != version)
-            return $"the resource on the server is version {hello.Version}, this program {version}: install the fxmapgen-capture that came with this program";
+            return $"the resource on the server is version {hello.Version}, this program needs {version}: install the fxmapgen-capture that came with this program";
         if (!hello.ServerAnswered)
             return "the resource's server side did not answer: restart fxmapgen-capture on the server";
         if (!hello.Ace)

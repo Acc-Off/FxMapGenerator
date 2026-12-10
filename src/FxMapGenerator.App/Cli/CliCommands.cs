@@ -186,7 +186,7 @@ public static class CliCommands
             ProjectPath = path,
             Workers = workers,
             Stages = (p, s) => BuildStages.For(p, s, new BuildStages.Options(scale, o.ContainsKey("recalibrate"),
-                o.ContainsKey("no-game") ? null : new LocalGame(), new VisitStage.Options { ResourceVersion = AppVersion.Value }, gameFiles)),
+                o.ContainsKey("no-game") ? null : new LocalGame(), new VisitStage.Options { ResourceVersion = CaptureResource.Version }, gameFiles)),
             Version = AppVersion.Value,
             Log = line => sync.WriteLine($"{DateTime.Now:HH:mm:ss} {line}"),
         });
@@ -411,7 +411,7 @@ public static class CliCommands
         Allow(o);
         var project = Project.Load(path);
         output.WriteLine($"pre-check of {project.File.Name}: console {project.File.Console.Host}:{project.File.Console.Port}, resources to stop {string.Join(", ", project.StopResources)}");
-        var report = new Precheck(new LocalGame(), new Precheck.Options { ResourceVersion = AppVersion.Value }).RunAsync(project).GetAwaiter().GetResult();
+        var report = new Precheck(new LocalGame(), new Precheck.Options { ResourceVersion = CaptureResource.Version }).RunAsync(project).GetAwaiter().GetResult();
         foreach (var item in report.Items)
         {
             var values = string.Join(" ", item.Values.Select(kv => $"{kv.Key}={kv.Value}"));

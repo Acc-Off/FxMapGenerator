@@ -2,7 +2,7 @@
 
   <!-- Shared by every project in the repository except third_party/ (which has its own Directory.Build.props). -->
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>Acc-Off</Authors>
     <Product>FxMapGenerator</Product>
     <Copyright>Copyright (c) 2026 Acc-Off</Copyright>

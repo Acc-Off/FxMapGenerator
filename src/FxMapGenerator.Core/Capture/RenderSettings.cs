@@ -16,7 +16,9 @@ public static class RenderSettings
     /// stable (VSync on: the game draws at the screen's rate and leaves the GPU room, so the frame rate stays the same when
     /// other programs use the GPU, and the settle wait measured in the pre-check holds during the visit).
     /// </param>
-    public sealed record Entry(string Section, string Key, string Value, string Why);
+    /// <param name="Also">Other values the shots take as well: a file with one of them has no difference there, and
+    /// <see cref="Apply"/> leaves it.</param>
+    public sealed record Entry(string Section, string Key, string Value, string Why, IReadOnlyList<string>? Also = null);
 
     public static readonly IReadOnlyList<Entry> ForCapture =
     [
@@ -40,7 +42,10 @@ public static class RenderSettings
         new("graphics", "HdStreamingInFlight", "true", "lod"),
         new("graphics", "DoF", "false", "still"),
         new("graphics", "MotionBlurStrength", "0.000000", "still"),
-        new("video", "Windowed", "1", "window"),
+        // windowed; borderless (2) as well: on a 1920 x 1080 screen a 1920 x 1080 window does not fit with its title bar
+        // and frame, Windows makes it smaller, and only borderless gives the drawing area the shots need (the pre-check
+        // measures the drawing area either way). Fullscreen (0) is not taken.
+        new("video", "Windowed", "1", "window", ["2"]),
         new("video", "ScreenWidth", "1920", "window"),
         new("video", "ScreenHeight", "1080", "window"),
         new("video", "PauseOnFocusLoss", "0", "window"),
@@ -59,12 +64,15 @@ public static class RenderSettings
         foreach (var e in ForCapture)
         {
             var current = ValueOf(xml, e.Key);
-            if (!Same(current, e.Value)) list.Add(new Difference(e.Section, e.Key, current, e.Value, e.Why));
+            if (!Taken(e, current)) list.Add(new Difference(e.Section, e.Key, current, e.Value, e.Why));
         }
         return list;
     }
 
-    /// <summary>The file with every value of <see cref="ForCapture"/> put in (a missing key goes at the end of its section).</summary>
+    static bool Taken(Entry e, string? current) => Same(current, e.Value) || (e.Also?.Any(v => Same(current, v)) ?? false);
+
+    /// <summary>The file with every value of <see cref="ForCapture"/> put in (a missing key goes at the end of its section);
+    /// a value the shots also take (<see cref="Entry.Also"/>) stays.</summary>
     /// <exception cref="InvalidDataException">Not a settings file, or a section is missing.</exception>
     public static string Apply(string xml)
     {
@@ -73,6 +81,7 @@ public static class RenderSettings
         foreach (var e in ForCapture)
         {
             var m = KeyPattern(e.Key).Match(xml);
+            if (m.Success && e.Also is not null && Taken(e, m.Groups["value"].Value)) continue;
             if (m.Success)
             {
                 var g = m.Groups["value"];

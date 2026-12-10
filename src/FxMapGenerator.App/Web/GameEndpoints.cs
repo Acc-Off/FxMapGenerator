@@ -38,7 +38,7 @@ public static class GameEndpoints
             using var held = use;
             try
             {
-                var report = await new Precheck(game, new Precheck.Options { ResourceVersion = AppVersion.Value }).RunAsync(project).ConfigureAwait(false);
+                var report = await new Precheck(game, new Precheck.Options { ResourceVersion = Services.CaptureResource.Version }).RunAsync(project).ConfigureAwait(false);
                 // the resource answered with the exe's version: it is on the server
                 if (report.Items.Any(i => i.Id == "resource" && i.Ok == true))
                     new ResourcePlacement(Services.CaptureResource.Version, ResourcePlacement.Answered, DateTime.UtcNow)

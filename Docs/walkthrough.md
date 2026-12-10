@@ -178,6 +178,8 @@ Open the **FiveM setup & check** tab and go from top to bottom.
 2. **Graphics settings**: with FiveM closed, press **Put in the values for the shots**. This sets the game window
    (windowed, 1920×1080) and the quality to the values the shots need. The file as it was is kept and can be put back
    later (step 11).
+   - On a 1920×1080 screen, a window's title bar and frame make its drawing area smaller. Set the game's screen type
+     to windowed borderless in its graphics settings; the change leaves windowed borderless as it is.
 
 ### Once FiveM has joined the server
 

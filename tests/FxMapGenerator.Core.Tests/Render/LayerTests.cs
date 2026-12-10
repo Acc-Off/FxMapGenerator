@@ -205,7 +205,7 @@ public sealed class LayerTests
         Assert.Equal((0, 64), (ground[At(-4000, 8300) + 3], water[At(-4000, 8300) + 3]));     // the water where no band is: the ground gone, the water a quarter
         Assert.Equal((0, 128), (ground[At(-4075, 8335) + 3], water[At(-4075, 8335) + 3]));    // band 0
         Assert.Equal((0, 0), (ground[At(-4050, 8340) + 3], water[At(-4050, 8340) + 3]));      // band 1: clear, and nothing under it
-        Assert.Equal((255, 255), (ground[At(-4020, 8340) + 3], water[At(-4020, 8340) + 3]));  // band 2: opaque, the ground whole under it
+        Assert.Equal((0, 255), (ground[At(-4020, 8340) + 3], water[At(-4020, 8340) + 3]));    // band 2: opaque, the ground gone under it too
         // the shading holds its factor where the ground is cut too: clipped to the ground, it changes nothing there
         Assert.Equal(255, parts[(int)MapLayer.ShadeDark]![At(-4075, 8335) + 3]);
         Assert.True(MapLayers.Clipped(MapLayer.ShadeDark) && MapLayers.Clipped(MapLayer.ShadeLight) && !MapLayers.Clipped(MapLayer.Water));
@@ -214,6 +214,46 @@ public sealed class LayerTests
         Assert.InRange(Apart(together, drawn), 0, 3);
         int partly = Enumerable.Range(0, ground.Length / 4).Count(i => ground[i * 4 + 3] is > 0 and < 255);
         Assert.InRange(partly, 1, 4 * 4 * Px);
+    }
+
+    [Fact]
+    public void TheOpaqueWaterOfASeeThroughStyleCutsTheGroundToo()
+    {
+        // the bundled style as it is: the shallowest band opaque, deeper ones see-through
+        var st = MapStyle.Builtin("regional");
+        Assert.True(st.SeeThroughWater);
+        Assert.Equal(1, st.Paint.SeaOpacity[0]);
+        string sea = CellLayers.Sets.Sea(st);
+        // a shallow river through the land: the ground left out where the water is, the water and its band 0 there
+        var block = Square(-4140, 8400, -3858.75, 8118.75);
+        var river = Square(-4090.3, 8350.2, -4070.7, 8250.4);
+        var layers = new List<CellLayer>
+        {
+            new("ground", "grass", CellLayers.Sets.Ground(st), 77000, [new Ring(79000, block), new Ring(2000, river)], null),
+            new("water", "water", null, 2000, [new Ring(2000, river)], null),
+            new("sea", "sand", sea, 2000, [new Ring(2000, river)], null) { Band = 0 },
+        };
+        using var painter = new CellPainter(new CellDrawInput { Info = OneBlock(), Layers = layers, Style = st, Roads = OneRoad() });
+        var drawn = painter.DrawBlock(0, 0);
+        var parts = painter.DrawLayers(0, 0, Px, Px);
+        var ground = parts[(int)MapLayer.Ground]!;
+        var water = parts[(int)MapLayer.Water]!;
+        // in the river the ground is gone and the water holds the band's colour; hiding the water layer leaves nothing there
+        int inside = At(-4080, 8300);
+        Assert.Equal((0, st.Paint.Sea.Sand[0].R, 255), (ground[inside + 3], water[inside], water[inside + 3]));
+        Assert.Equal(255, ground[At(-4130, 8390) + 3]);                         // land
+        // the ground is cut only where the water covers a pixel whole: along the river's edge it stays whole
+        int edge = 0;
+        for (int i = 0; i < ground.Length; i += 4)
+        {
+            Assert.Equal(water[i + 3] == 255 ? 0 : 255, ground[i + 3]);
+            if (water[i + 3] is > 0 and < 255) edge++;
+        }
+        Assert.InRange(edge, 1, 4 * 4 * Px);
+        // put together, the layers are the drawing: to the pixel where the ground is cut, to the rounding of 8 bits along the edge
+        var together = Compose(parts, Px, Px);
+        Assert.Equal(0, Apart(together, drawn, i => water[i + 3] == 255));
+        Assert.InRange(Apart(together, drawn), 0, 3);
     }
 
     [Fact]

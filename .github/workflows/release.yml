@@ -2,8 +2,8 @@ name: Release
 
 # Pushing a tag such as v0.1.0 builds the single-file executables, runs the tests and publishes a GitHub release with the
 # executables. The FiveM resource is inside the executables (the app writes it into the server's resources, or hands it
-# out as a zip). The tag must match <Version> in Directory.Build.props (and the resource's fxmanifest.lua version, which a
-# test checks).
+# out as a zip). The tag must match <Version> in Directory.Build.props. The resource has a version of its own (its
+# fxmanifest.lua), raised only when its code changes (a test checks).
 
 on:
   push:

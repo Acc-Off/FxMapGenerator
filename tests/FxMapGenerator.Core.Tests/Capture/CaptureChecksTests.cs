@@ -198,6 +198,22 @@ public sealed class RenderSettingsTests
     }
 
     [Fact]
+    public void BorderlessIsTakenAndKeptButFullscreenIsADifference()
+    {
+        // on a 1920 x 1080 screen only borderless (2) gives a 1920 x 1080 drawing area: a window there is made smaller
+        var borderless = Low.Replace("<Windowed value=\"1\" />", "<Windowed value=\"2\" />");
+        Assert.DoesNotContain(RenderSettings.Compare(borderless), d => d.Key == "Windowed");
+        var after = RenderSettings.Apply(borderless);
+        Assert.Contains("    <Windowed value=\"2\" />", after);
+        Assert.Empty(RenderSettings.Compare(after));
+
+        var fullscreen = Low.Replace("<Windowed value=\"1\" />", "<Windowed value=\"0\" />");
+        var d = RenderSettings.Compare(fullscreen).Single(x => x.Key == "Windowed");
+        Assert.Equal(("0", "1", "window"), (d.Current, d.Wanted, d.Why));
+        Assert.Contains("    <Windowed value=\"1\" />", RenderSettings.Apply(fullscreen));
+    }
+
+    [Fact]
     public void OtherFilesAreRefused() => Assert.Throws<InvalidDataException>(() => RenderSettings.Compare("<config><a/></config>"));
 }
 

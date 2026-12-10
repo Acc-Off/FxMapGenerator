@@ -571,8 +571,10 @@ public sealed class CellPainter : IDisposable
     ///   drawing's order;</item>
     /// <item>see-through water takes the place of what is under it, so the ground is cut there: the water's steps are
     ///   also drawn on a picture that starts opaque, whose opacity then is the water's and what the water leaves of
-    ///   what is under it; the ground's opacity becomes what, under the water layer, gives that. Under opaque water
-    ///   the ground stays whole.</item>
+    ///   what is under it; the ground's opacity becomes what, under the water layer, gives that. The opaque water of
+    ///   such a style cuts the ground too, where it covers a pixel whole (the layers give the drawing there either
+    ///   way), so hiding the water layer leaves nothing where water was. In a style whose water is all opaque the
+    ///   ground stays whole.</item>
     /// </list>
     /// </summary>
     public byte[]?[] DrawLayers(int x0, int y0, int w, int h) => DrawLayers(x0, y0, w, h, out _);
@@ -654,8 +656,9 @@ public sealed class CellPainter : IDisposable
                     // the opaque picture's opacity is the water's (a) and what the water leaves of the picture under it
                     int a = water is null ? 0 : water[i + 3], part = Math.Max(0, over[i + 3] - a);
                     if (a == 0 && part == 255) continue;
-                    // under the water layer, the ground's opacity g gives the drawing's (1 - a) g = part
-                    int g = a == 255 ? 255 : Math.Min(255, (255 * part + (255 - a) / 2) / (255 - a));
+                    // under the water layer, the ground's opacity g gives the drawing's (1 - a) g = part; where the
+                    // water covers the pixel whole any g does, and the ground is cut there as under the rest of the water
+                    int g = a == 255 ? 0 : Math.Min(255, (255 * part + (255 - a) / 2) / (255 - a));
                     ground[i + 3] = (byte)g;
                     if (g == 0) ground[i] = ground[i + 1] = ground[i + 2] = 0;
                 }

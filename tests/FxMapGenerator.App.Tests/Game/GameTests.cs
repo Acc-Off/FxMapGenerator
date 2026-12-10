@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FxMapGenerator.App.Game;
 using FxMapGenerator.App.Jobs;
+using FxMapGenerator.App.Services;
 using FxMapGenerator.App.Tests.FxConsole;
 using FxMapGenerator.App.Web;
 using FxMapGenerator.Core.Capture;
@@ -28,7 +29,8 @@ internal static class ScriptedGame
         if (w[0] != "fxmapgen") return Array.Empty<string>();
         switch (w[1])
         {
-            case "hello": return new[] { "[fxmapgen] HELLO proto=1 ver=" + AppVersion.Value + " res=fxmapgen-capture server=" + AppVersion.Value + " ace=1 players=1 build=3258" };
+            // the resource answers with its own version (its fxmanifest.lua), not the program's
+            case "hello": return new[] { "[fxmapgen] HELLO proto=1 ver=" + CaptureResource.Version + " res=fxmapgen-capture server=" + CaptureResource.Version + " ace=1 players=1 build=3258" };
             case "res": return w.Skip(2).Select(n => $"[fxmapgen] RES {n} started").Prepend($"[fxmapgen] RES BEGIN n={w.Length - 2}").Append("[fxmapgen] RES END");
             case "env": return new[] { w[2] == "on" ? "[fxmapgen] ENV on" : "[fxmapgen] ENV off safe=1 x=1.0 y=2.0 z=3.0", };
             case "tile":
@@ -63,7 +65,7 @@ public sealed class GameLinkOverTheSocketTests
         Assert.True(await link.ConnectAsync(TimeSpan.FromSeconds(5), CancellationToken.None));
 
         var hello = await link.HelloAsync(CancellationToken.None);
-        Assert.Equal((1, AppVersion.Value, true, 1), (hello!.Proto, hello.Version, hello.Ace, hello.Players));
+        Assert.Equal((1, CaptureResource.Version, true, 1), (hello!.Proto, hello.Version, hello.Ace, hello.Players));
 
         var tile = await link.TileAsync(BlockId.Parse("z8_60_132"), 2, 1.06, link.LastSeq, 1500, CancellationToken.None);
         Assert.Equal(TileOutcome.Ready, tile.Outcome);

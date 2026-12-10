@@ -136,7 +136,8 @@ The preparation on FiveM's side before the capture and scan. Go from top to bott
   the folder (the app starts and stops the resource by this name). There is no need to write it into `server.cfg` (the
   app starts it through the game's console). **Put on the server** is ticked by itself when the app saved the resource
   and when the resource answered in the game; tick it yourself when you put it there another way. A new version of the
-  app takes the tick off (the resource has to be the same version).
+  resource that comes with the app takes the tick off (the server needs that version); the resource's version is
+  raised only when the resource changes.
 - **Graphics settings**: the items of FiveM's graphics settings (`gta5_settings.xml`) that differ from what the shots
   need. With FiveM closed, press **Put in the values for the shots**. The file as it was is kept, and **Put the backup
   back** restores it.
@@ -152,7 +153,7 @@ The preparation on FiveM's side before the capture and scan. Go from top to bott
   |---|---|
   | Connection to the console | Whether the game's console can be reached. Only one program can use the game's console at a time |
   | The fxmapgen-capture resource | Whether the resource is the app's version, you may capture, and nobody else is on the server |
-  | The game window | Whether it is windowed at 1920×1080 |
+  | The game window | Whether its drawing area is 1920×1080. On a 1920×1080 screen, use windowed borderless |
   | Resources to stop | The state of the resources stopped during the capture |
   | Test shot | A shot of the open sea: whether anything on the screen (HUD, text, notifications) is in the part the map uses |
   | Weather, time and NPCs | Whether the capture environment gives clear weather, noon and no NPCs |
